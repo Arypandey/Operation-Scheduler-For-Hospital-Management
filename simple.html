@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Document Share - Simple Demo</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/auth.css">
+    <link rel="stylesheet" href="styles/dashboard.css">
+    <link rel="stylesheet" href="styles/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Simple Loading Screen -->
+    <div id="loadingScreen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; z-index: 9999;">
+        <div style="text-align: center; color: white;">
+            <h2>Loading Secure Document System...</h2>
+            <div style="margin-top: 20px;">
+                <div style="width: 50px; height: 50px; border: 3px solid rgba(255,255,255,0.3); border-top: 3px solid white; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .hidden { display: none !important; }
+        .active { display: block !important; }
+    </style>
+
+    <!-- Authentication Container -->
+    <div id="authContainer" class="auth-container hidden">
+        <div class="auth-form" id="loginForm">
+            <div class="auth-header">
+                <h2><i class="fas fa-shield-alt"></i> Secure Document Share</h2>
+                <p>Login to access your documents</p>
+            </div>
+            <form>
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn-primary">Login</button>
+            </form>
+            <div class="auth-switch">
+                <p>Don't have an account? <a href="#" id="showRegister">Register</a></p>
+            </div>
+        </div>
+
+        <div class="auth-form hidden" id="registerForm">
+            <div class="auth-header">
+                <h2><i class="fas fa-user-plus"></i> Create Account</h2>
+                <p>Register to start sharing documents</p>
+            </div>
+            <form>
+                <div class="form-group">
+                    <label for="registerName">Full Name</label>
+                    <input type="text" id="registerName" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">Email</label>
+                    <input type="email" id="registerEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerAadhaar">Aadhaar Number</label>
+                    <input type="text" id="registerAadhaar" pattern="[0-9]{12}" maxlength="12" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Password</label>
+                    <input type="password" id="registerPassword" required>
+                </div>
+                <button type="submit" class="btn-primary">Register</button>
+            </form>
+            <div class="auth-switch">
+                <p>Already have an account? <a href="#" id="showLogin">Login</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="dashboard hidden">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-shield-alt"></i>
+                <span>Secure Document Share</span>
+            </div>
+            <div class="nav-menu">
+                <button class="nav-btn active" data-section="home">
+                    <i class="fas fa-home"></i> Home
+                </button>
+                <button class="nav-btn" data-section="upload">
+                    <i class="fas fa-upload"></i> Upload
+                </button>
+                <button class="nav-btn" data-section="documents">
+                    <i class="fas fa-file-alt"></i> Documents
+                </button>
+                <button class="nav-btn" data-section="share">
+                    <i class="fas fa-share-alt"></i> Share
+                </button>
+                <button class="nav-btn" data-section="profile">
+                    <i class="fas fa-user"></i> Profile
+                </button>
+                <button id="logoutBtn" class="btn-secondary">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Home Section -->
+            <section id="homeSection" class="content-section active">
+                <div class="section-header">
+                    <h1>Welcome to Secure Document Share</h1>
+                    <p>Manage and share your government documents securely</p>
+                </div>
+                
+                <div class="dashboard-stats">
+                    <div class="stat-card">
+                        <i class="fas fa-file-alt"></i>
+                        <h3>2</h3>
+                        <p>Total Documents</p>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-users"></i>
+                        <h3>1</h3>
+                        <p>Family Members</p>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-share-alt"></i>
+                        <h3>1</h3>
+                        <p>Shared Documents</p>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-clock"></i>
+                        <h3>0</h3>
+                        <p>Recent Uploads</p>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <button class="action-btn" data-action="upload">
+                        <i class="fas fa-upload"></i>
+                        Upload Document
+                    </button>
+                    <button class="action-btn" data-action="documents">
+                        <i class="fas fa-file-alt"></i>
+                        View Documents
+                    </button>
+                    <button class="action-btn" data-action="share">
+                        <i class="fas fa-share-alt"></i>
+                        Share Documents
+                    </button>
+                    <button class="action-btn" data-action="profile">
+                        <i class="fas fa-user"></i>
+                        Update Profile
+                    </button>
+                </div>
+            </section>
+
+            <!-- Upload Section -->
+            <section id="uploadSection" class="content-section">
+                <div class="section-header">
+                    <h1>Upload Document</h1>
+                    <p>Add new documents to your secure storage</p>
+                </div>
+                <div class="upload-container">
+                    <form id="uploadForm" class="upload-form">
+                        <div class="form-group">
+                            <label for="documentName">Document Name</label>
+                            <input type="text" id="documentName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="documentCategory">Category</label>
+                            <select id="documentCategory" required>
+                                <option value="">Select Category</option>
+                                <option value="education">Education</option>
+                                <option value="healthcare">Healthcare</option>
+                                <option value="railways">Railways</option>
+                                <option value="identity">Identity Documents</option>
+                                <option value="financial">Financial</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="documentFile">Select File</label>
+                            <input type="file" id="documentFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
+                            <small>Supported formats: PDF, JPG, PNG, DOC, DOCX (Max: 10MB)</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="accessLevel">Access Level</label>
+                            <select id="accessLevel" required>
+                                <option value="private">Private (Only Me)</option>
+                                <option value="family">Family Members</option>
+                                <option value="public">Public</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-upload"></i> Upload Document
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Documents Section -->
+            <section id="documentsSection" class="content-section">
+                <div class="section-header">
+                    <h1>My Documents</h1>
+                    <p>Manage your uploaded documents</p>
+                </div>
+                <div class="documents-container">
+                    <div class="documents-filters">
+                        <input type="text" id="searchDocuments" placeholder="Search documents...">
+                        <select id="categoryFilter">
+                            <option value="">All Categories</option>
+                            <option value="education">Education</option>
+                            <option value="healthcare">Healthcare</option>
+                            <option value="railways">Railways</option>
+                            <option value="identity">Identity Documents</option>
+                            <option value="financial">Financial</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div id="documentsList" class="documents-list">
+                        <!-- Demo Documents -->
+                        <div class="document-card">
+                            <div class="document-icon">
+                                <i class="fas fa-id-card"></i>
+                            </div>
+                            <div class="document-info">
+                                <h3>PAN Card</h3>
+                                <p>Government ID • 2.5 MB</p>
+                                <span class="badge badge-private">Private</span>
+                            </div>
+                            <div class="document-actions">
+                                <button class="btn-icon" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-icon" title="Share">
+                                    <i class="fas fa-share"></i>
+                                </button>
+                                <button class="btn-icon" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="document-card">
+                            <div class="document-icon">
+                                <i class="fas fa-passport"></i>
+                            </div>
+                            <div class="document-info">
+                                <h3>Passport</h3>
+                                <p>Travel • 3.1 MB</p>
+                                <span class="badge badge-family">Family</span>
+                            </div>
+                            <div class="document-actions">
+                                <button class="btn-icon" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-icon" title="Share">
+                                    <i class="fas fa-share"></i>
+                                </button>
+                                <button class="btn-icon" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Share Section -->
+            <section id="shareSection" class="content-section">
+                <div class="section-header">
+                    <h1>Share Documents</h1>
+                    <p>Share documents with family members</p>
+                </div>
+                <div class="share-container">
+                    <div class="share-form">
+                        <h3>Add Family Member</h3>
+                        <form id="addFamilyForm">
+                            <div class="form-group">
+                                <label for="familyEmail">Email Address</label>
+                                <input type="email" id="familyEmail" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="familyName">Full Name</label>
+                                <input type="text" id="familyName" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="familyAadhaar">Aadhaar Number</label>
+                                <input type="text" id="familyAadhaar" pattern="[0-9]{12}" maxlength="12" required>
+                            </div>
+                            <button type="submit" class="btn-primary">Add Family Member</button>
+                        </form>
+                    </div>
+                    <div class="family-members">
+                        <h3>Family Members</h3>
+                        <div id="familyMembersList" class="family-list">
+                            <!-- Demo Family Member -->
+                            <div class="family-member">
+                                <div class="member-info">
+                                    <h4>John Doe</h4>
+                                    <p>Father • john@example.com</p>
+                                    <span class="member-status status-active">Active</span>
+                                </div>
+                                <div class="member-actions">
+                                    <button class="btn-icon" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn-icon" title="Remove">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Profile Section -->
+            <section id="profileSection" class="content-section">
+                <div class="section-header">
+                    <h1>My Profile</h1>
+                    <p>Manage your account information</p>
+                </div>
+                <div class="profile-container">
+                    <div class="profile-info">
+                        <h3>Personal Information</h3>
+                        <form id="profileForm">
+                            <div class="form-group">
+                                <label for="profileName">Full Name</label>
+                                <input type="text" id="profileName" value="Demo User" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profileEmail">Email</label>
+                                <input type="email" id="profileEmail" value="demo@example.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profileAadhaar">Aadhaar Number</label>
+                                <input type="text" id="profileAadhaar" value="123456789012" pattern="[0-9]{12}" maxlength="12" required>
+                            </div>
+                            <button type="submit" class="btn-primary">Update Profile</button>
+                        </form>
+                    </div>
+                    <div class="profile-stats">
+                        <h3>Account Statistics</h3>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-label">Member Since</span>
+                                <span class="stat-value">Today</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Documents Uploaded</span>
+                                <span class="stat-value">2</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Family Members</span>
+                                <span class="stat-value">1</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Last Login</span>
+                                <span class="stat-value">Just now</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        // Simple Demo Application
+        class SimpleDemoApp {
+            constructor() {
+                this.currentSection = 'home';
+                this.init();
+            }
+
+            init() {
+                // Hide loading screen after 2 seconds
+                setTimeout(() => {
+                    this.hideLoadingScreen();
+                    this.showAuth();
+                }, 2000);
+
+                this.setupEventListeners();
+            }
+
+            hideLoadingScreen() {
+                const loadingScreen = document.getElementById('loadingScreen');
+                if (loadingScreen) {
+                    loadingScreen.style.opacity = '0';
+                    setTimeout(() => {
+                        loadingScreen.style.display = 'none';
+                    }, 300);
+                }
+            }
+
+            showAuth() {
+                document.getElementById('authContainer').classList.remove('hidden');
+                document.getElementById('dashboard').classList.add('hidden');
+            }
+
+            showDashboard() {
+                document.getElementById('authContainer').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+            }
+
+            showSection(sectionName) {
+                // Hide all sections
+                document.querySelectorAll('.content-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                // Show target section
+                const targetSection = document.getElementById(sectionName + 'Section');
+                if (targetSection) {
+                    targetSection.classList.add('active');
+                }
+                
+                // Update navigation
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                const activeBtn = document.querySelector(`[data-section="${sectionName}"]`);
+                if (activeBtn) {
+                    activeBtn.classList.add('active');
+                }
+                
+                this.currentSection = sectionName;
+            }
+
+            showToast(message, type = 'info') {
+                const toastContainer = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type}`;
+                toast.innerHTML = `
+                    <span class="toast-message">${message}</span>
+                    <button class="toast-close">&times;</button>
+                `;
+                
+                toastContainer.appendChild(toast);
+                
+                // Auto remove after 5 seconds
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 5000);
+                
+                // Close button functionality
+                const closeBtn = toast.querySelector('.toast-close');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', () => {
+                        if (toast.parentNode) {
+                            toast.parentNode.removeChild(toast);
+                        }
+                    });
+                }
+            }
+
+            setupEventListeners() {
+                // Auth form switches
+                document.getElementById('showRegister')?.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.getElementById('loginForm').classList.add('hidden');
+                    document.getElementById('registerForm').classList.remove('hidden');
+                });
+
+                document.getElementById('showLogin')?.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.getElementById('registerForm').classList.add('hidden');
+                    document.getElementById('loginForm').classList.remove('hidden');
+                });
+
+                // Login form
+                document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.showToast('Demo login successful!', 'success');
+                    setTimeout(() => {
+                        this.showDashboard();
+                    }, 1000);
+                });
+
+                // Register form
+                document.getElementById('registerForm')?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.showToast('Demo registration successful!', 'success');
+                    setTimeout(() => {
+                        document.getElementById('registerForm').classList.add('hidden');
+                        document.getElementById('loginForm').classList.remove('hidden');
+                    }, 1000);
+                });
+
+                // Navigation
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const section = e.currentTarget.dataset.section;
+                        if (section) {
+                            this.showSection(section);
+                        }
+                    });
+                });
+
+                // Logout
+                document.getElementById('logoutBtn')?.addEventListener('click', () => {
+                    this.showToast('Demo logout successful!', 'success');
+                    setTimeout(() => {
+                        this.showAuth();
+                        // Reset forms
+                        document.querySelectorAll('form').forEach(form => form.reset());
+                    }, 1000);
+                });
+
+                // Upload form
+                document.getElementById('uploadForm')?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.showToast('Demo document uploaded successfully!', 'success');
+                    e.target.reset();
+                });
+
+                // Add family member form
+                document.getElementById('addFamilyForm')?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.showToast('Demo family member added successfully!', 'success');
+                    e.target.reset();
+                });
+
+                // Profile form
+                document.getElementById('profileForm')?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.showToast('Demo profile updated successfully!', 'success');
+                });
+
+                // Quick actions
+                document.querySelectorAll('.action-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const action = e.currentTarget.dataset.action;
+                        this.showSection(action);
+                    });
+                });
+            }
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new SimpleDemoApp();
+        });
+    </script>
+</body>
+</html>

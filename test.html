@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test - Secure Document Share</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .test-container {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+        .test-title {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+        .test-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+        .test-button:hover {
+            transform: translateY(-2px);
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 class="test-title">🧪 Application Test</h1>
+        
+        <div id="status" class="status">
+            Testing application components...
+        </div>
+        
+        <div id="results"></div>
+        
+        <a href="index.html" class="test-button">🚀 Launch Main Application</a>
+        <a href="demo.html" class="test-button">🎯 Launch Demo</a>
+        
+        <script>
+            // Simple test to check if the application loads correctly
+            function runTests() {
+                const status = document.getElementById('status');
+                const results = document.getElementById('results');
+                let testResults = [];
+                
+                // Test 1: Check if Firebase config loads
+                setTimeout(() => {
+                    if (window.DEMO_MODE) {
+                        testResults.push('✅ Demo mode is active');
+                    } else {
+                        testResults.push('❌ Demo mode not detected');
+                    }
+                    
+                    // Test 2: Check if main app loads
+                    if (window.app) {
+                        testResults.push('✅ Main application loaded');
+                    } else {
+                        testResults.push('❌ Main application failed to load');
+                    }
+                    
+                    // Test 3: Check if services are available
+                    if (window.authService) {
+                        testResults.push('✅ Authentication service loaded');
+                    } else {
+                        testResults.push('❌ Authentication service failed to load');
+                    }
+                    
+                    if (window.documentService) {
+                        testResults.push('✅ Document service loaded');
+                    } else {
+                        testResults.push('❌ Document service failed to load');
+                    }
+                    
+                    if (window.familyService) {
+                        testResults.push('✅ Family service loaded');
+                    } else {
+                        testResults.push('❌ Family service failed to load');
+                    }
+                    
+                    // Display results
+                    results.innerHTML = testResults.map(result => `<div>${result}</div>`).join('');
+                    
+                    const successCount = testResults.filter(r => r.includes('✅')).length;
+                    const totalCount = testResults.length;
+                    
+                    if (successCount === totalCount) {
+                        status.className = 'status success';
+                        status.textContent = `All tests passed! (${successCount}/${totalCount})`;
+                    } else {
+                        status.className = 'status error';
+                        status.textContent = `Some tests failed! (${successCount}/${totalCount})`;
+                    }
+                }, 2000);
+            }
+            
+            // Load the main application scripts
+            function loadApp() {
+                // Load Firebase SDK
+                const firebaseScripts = [
+                    'https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js',
+                    'https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js',
+                    'https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js',
+                    'https://www.gstatic.com/firebasejs/9.0.0/firebase-storage-compat.js'
+                ];
+                
+                let loadedScripts = 0;
+                
+                firebaseScripts.forEach(src => {
+                    const script = document.createElement('script');
+                    script.src = src;
+                    script.onload = () => {
+                        loadedScripts++;
+                        if (loadedScripts === firebaseScripts.length) {
+                            loadAppScripts();
+                        }
+                    };
+                    document.head.appendChild(script);
+                });
+            }
+            
+            function loadAppScripts() {
+                const appScripts = [
+                    'js/config/firebase-config.js',
+                    'js/utils/logger.js',
+                    'js/utils/validation.js',
+                    'js/services/auth-service.js',
+                    'js/services/document-service.js',
+                    'js/services/family-service.js',
+                    'js/components/ui-components.js',
+                    'js/controllers/auth-controller.js',
+                    'js/controllers/document-controller.js',
+                    'js/controllers/dashboard-controller.js',
+                    'js/app.js'
+                ];
+                
+                let loadedScripts = 0;
+                
+                appScripts.forEach(src => {
+                    const script = document.createElement('script');
+                    script.src = src;
+                    script.onload = () => {
+                        loadedScripts++;
+                        if (loadedScripts === appScripts.length) {
+                            runTests();
+                        }
+                    };
+                    script.onerror = () => {
+                        console.error(`Failed to load: ${src}`);
+                        loadedScripts++;
+                        if (loadedScripts === appScripts.length) {
+                            runTests();
+                        }
+                    };
+                    document.head.appendChild(script);
+                });
+            }
+            
+            // Start loading the application
+            loadApp();
+        </script>
+    </div>
+</body>
+</html>

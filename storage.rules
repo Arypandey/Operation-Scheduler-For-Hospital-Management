@@ -1,0 +1,140 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    function isValidFileType() {
+      return request.resource.contentType.matches('application/pdf') ||
+             request.resource.contentType.matches('image/.*') ||
+             request.resource.contentType.matches('application/msword') ||
+             request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.wordprocessingml.document') ||
+             request.resource.contentType.matches('text/.*');
+    }
+    
+    function isValidFileSize() {
+      return request.resource.size < 10 * 1024 * 1024; // 10MB limit
+    }
+    
+    function isValidFileName() {
+      return request.resource.name.matches('^[a-zA-Z0-9._-]+$');
+    }
+    
+    // User profile images
+    match /users/{userId}/profile/{fileName} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow write: if isAuthenticated() && isOwner(userId) && 
+                    isValidFileType() && 
+                    isValidFileSize() && 
+                    isValidFileName();
+      allow delete: if isAuthenticated() && isOwner(userId);
+    }
+    
+    // User documents
+    match /users/{userId}/documents/{documentId}/{fileName} {
+      allow read: if isAuthenticated() && (
+        isOwner(userId) ||
+        isAdmin() ||
+        // Check if document is shared with this user
+        firestore.get(/databases/(default)/documents/documents/$(documentId)).data.accessLevel == 'public' ||
+        (firestore.get(/databases/(default)/documents/documents/$(documentId)).data.accessLevel == 'family' &&
+         firestore.get(/databases/(default)/documents/documents/$(documentId)).data.familyGroupId != null &&
+         request.auth.uid in firestore.get(/databases/(default)/documents/familyGroups/$(firestore.get(/databases/(default)/documents/documents/$(documentId)).data.familyGroupId)).data.members)
+      );
+      allow write: if isAuthenticated() && isOwner(userId) && 
+                    isValidFileType() && 
+                    isValidFileSize() && 
+                    isValidFileName();
+      allow delete: if isAuthenticated() && isOwner(userId);
+    }
+    
+    // Document thumbnails
+    match /users/{userId}/documents/{documentId}/thumbnails/{fileName} {
+      allow read: if isAuthenticated() && (
+        isOwner(userId) ||
+        isAdmin() ||
+        // Check if document is shared with this user
+        firestore.get(/databases/(default)/documents/documents/$(documentId)).data.accessLevel == 'public' ||
+        (firestore.get(/databases/(default)/documents/documents/$(documentId)).data.accessLevel == 'family' &&
+         firestore.get(/databases/(default)/documents/documents/$(documentId)).data.familyGroupId != null &&
+         request.auth.uid in firestore.get(/databases/(default)/documents/familyGroups/$(firestore.get(/databases/(default)/documents/documents/$(documentId)).data.familyGroupId)).data.members)
+      );
+      allow write: if isAuthenticated() && isOwner(userId) && 
+                    request.resource.contentType.matches('image/.*') && 
+                    request.resource.size < 1024 * 1024; // 1MB limit for thumbnails
+      allow delete: if isAuthenticated() && isOwner(userId);
+    }
+    
+    // Document versions
+    match /users/{userId}/documents/{documentId}/versions/{versionId}/{fileName} {
+      allow read: if isAuthenticated() && (
+        isOwner(userId) ||
+        isAdmin() ||
+        // Check if document is shared with this user
+        firestore.get(/databases/(default)/documents/documents/$(documentId)).data.accessLevel == 'public' ||
+        (firestore.get(/databases/(default)/documents/documents/$(documentId)).data.accessLevel == 'family' &&
+         firestore.get(/databases/(default)/documents/documents/$(documentId)).data.familyGroupId != null &&
+         request.auth.uid in firestore.get(/databases/(default)/documents/familyGroups/$(firestore.get(/databases/(default)/documents/documents/$(documentId)).data.familyGroupId)).data.members)
+      );
+      allow write: if isAuthenticated() && isOwner(userId) && 
+                    isValidFileType() && 
+                    isValidFileSize() && 
+                    isValidFileName();
+      allow delete: if isAuthenticated() && isOwner(userId);
+    }
+    
+    // Shared documents
+    match /shared/{shareId}/{fileName} {
+      allow read: if isAuthenticated() && (
+        // Check if user has access to this share
+        firestore.get(/databases/(default)/documents/documentShares/$(shareId)).data.sharedWith == request.auth.uid ||
+        firestore.get(/databases/(default)/documents/documentShares/$(shareId)).data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow write: if false; // No writing to shared documents
+      allow delete: if isAuthenticated() && 
+                    firestore.get(/databases/(default)/documents/documentShares/$(shareId)).data.userId == request.auth.uid;
+    }
+    
+    // Temporary uploads (for processing)
+    match /temp/{userId}/{uploadId}/{fileName} {
+      allow read: if isAuthenticated() && isOwner(userId);
+      allow write: if isAuthenticated() && isOwner(userId) && 
+                    isValidFileType() && 
+                    isValidFileSize() && 
+                    isValidFileName();
+      allow delete: if isAuthenticated() && isOwner(userId);
+    }
+    
+    // System files (admin only)
+    match /system/{fileName} {
+      allow read, write, delete: if isAdmin();
+    }
+    
+    // Backup files (admin only)
+    match /backups/{backupId}/{fileName} {
+      allow read, write, delete: if isAdmin();
+    }
+    
+    // Log files (admin only)
+    match /logs/{logId}/{fileName} {
+      allow read, write, delete: if isAdmin();
+    }
+    
+    // Deny all other access
+    match /{allPaths=**} {
+      allow read, write, delete: if false;
+    }
+  }
+}

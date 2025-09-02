@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    function isFamilyMember(familyGroupId) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/familyGroups/$(familyGroupId)) &&
+             request.auth.uid in get(/databases/$(database)/documents/familyGroups/$(familyGroupId)).data.members;
+    }
+    
+    function isDocumentOwner(documentId) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/documents/$(documentId)) &&
+             get(/databases/$(database)/documents/documents/$(documentId)).data.userId == request.auth.uid;
+    }
+    
+    function hasDocumentAccess(documentId) {
+      let document = get(/databases/$(database)/documents/documents/$(documentId)).data;
+      return document.accessLevel == 'public' ||
+             document.userId == request.auth.uid ||
+             (document.accessLevel == 'family' && 
+              document.familyGroupId != null &&
+              isFamilyMember(document.familyGroupId));
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow delete: if isAuthenticated() && isAdmin();
+    }
+    
+    // Documents collection
+    match /documents/{documentId} {
+      allow read: if hasDocumentAccess(documentId);
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && isDocumentOwner(documentId);
+      allow delete: if isAuthenticated() && isDocumentOwner(documentId);
+    }
+    
+    // Family groups collection
+    match /familyGroups/{groupId} {
+      allow read: if isAuthenticated() && isFamilyMember(groupId);
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+                    (isOwner(get(/databases/$(database)/documents/familyGroups/$(groupId)).data.ownerId) || isAdmin());
+      allow delete: if isAuthenticated() && 
+                    (isOwner(get(/databases/$(database)/documents/familyGroups/$(groupId)).data.ownerId) || isAdmin());
+    }
+    
+    // Family members collection
+    match /familyMembers/{memberId} {
+      allow read: if isAuthenticated() && 
+                   (isOwner(get(/databases/$(database)/documents/familyMembers/$(memberId)).data.userId) || isAdmin());
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+                     (isOwner(get(/databases/$(database)/documents/familyMembers/$(memberId)).data.userId) || isAdmin());
+      allow delete: if isAuthenticated() && 
+                     (isOwner(get(/databases/$(database)/documents/familyMembers/$(memberId)).data.userId) || isAdmin());
+    }
+    
+    // Document shares collection
+    match /documentShares/{shareId} {
+      allow read: if isAuthenticated() && 
+                   (isOwner(get(/databases/$(database)/documents/documentShares/$(shareId)).data.userId) ||
+                    get(/databases/$(database)/documents/documentShares/$(shareId)).data.sharedWith == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+                     isOwner(get(/databases/$(database)/documents/documentShares/$(shareId)).data.userId);
+      allow delete: if isAuthenticated() && 
+                     isOwner(get(/databases/$(database)/documents/documentShares/$(shareId)).data.userId);
+    }
+    
+    // Audit logs collection (admin only)
+    match /auditLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // System logs collection (admin only)
+    match /systemLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // User sessions collection
+    match /userSessions/{sessionId} {
+      allow read, write: if isAuthenticated() && 
+                          get(/databases/$(database)/documents/userSessions/$(sessionId)).data.userId == request.auth.uid;
+    }
+    
+    // Document versions collection
+    match /documentVersions/{versionId} {
+      allow read: if hasDocumentAccess(get(/databases/$(database)/documents/documentVersions/$(versionId)).data.documentId);
+      allow create: if isAuthenticated() && 
+                     isDocumentOwner(get(/databases/$(database)/documents/documentVersions/$(versionId)).data.documentId);
+      allow update, delete: if isAuthenticated() && isAdmin();
+    }
+    
+    // Document comments collection
+    match /documentComments/{commentId} {
+      allow read: if hasDocumentAccess(get(/databases/$(database)/documents/documentComments/$(commentId)).data.documentId);
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+                     get(/databases/$(database)/documents/documentComments/$(commentId)).data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && 
+                     (get(/databases/$(database)/documents/documentComments/$(commentId)).data.userId == request.auth.uid || isAdmin());
+    }
+    
+    // User preferences collection
+    match /userPreferences/{userId} {
+      allow read, write: if isAuthenticated() && isOwner(userId);
+    }
+    
+    // Notification settings collection
+    match /notificationSettings/{userId} {
+      allow read, write: if isAuthenticated() && isOwner(userId);
+    }
+    
+    // API keys collection (admin only)
+    match /apiKeys/{keyId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Rate limiting collection
+    match /rateLimits/{userId} {
+      allow read, write: if isAuthenticated() && (isOwner(userId) || isAdmin());
+    }
+    
+    // Security events collection
+    match /securityEvents/{eventId} {
+      allow read: if isAuthenticated() && 
+                   (isOwner(get(/databases/$(database)/documents/securityEvents/$(eventId)).data.userId) || isAdmin());
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+    
+    // Backup metadata collection
+    match /backupMetadata/{backupId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
